@@ -49,7 +49,7 @@ def _check_entry(day, entry, profile):
         rate, hours = number(row.get("ewdRate")), number(row.get("ewdWorkRealTimes"))
         if (row.get("ewdDate") != day or row.get("ewdWorker") != profile.eom.worker_id
                 or row.get("op") not in {4, 8} or row["ewlOrderId"] in seen
-                or rate is None or not 0 <= rate <= 100 or hours is None or not 0 < hours <= 24
+                or rate is None or not 0 <= rate <= 100 or hours is None or not 0 <= hours <= 24
                 or any(not isinstance(row.get(key), str) for key in TEXT_FIELDS)):
             raise ReportError("Submission journal has invalid row values.")
         seen.add(row["ewlOrderId"])

@@ -267,6 +267,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(result["changes"][0]["from"], 25)
         self.assertEqual(self.submit()["days"][0]["status"], "submitted")
 
+    def test_completed_order_allows_zero_hours_and_empty_task_placeholder(self):
+        self.eom.days["2026-01-06"].append(raw_order("order-2"))
+        material(self.profile, self.span, gitlab=self.gitlab, eom=self.eom)
+        for bad in (
+            dict(item(order_id="order-2", rate=100, hours=1), task=["无"]),
+            dict(item(order_id="order-2", rate=80, hours=0), task=["无"]),
+            item(order_id="order-2", rate=100, hours=-1),
+        ):
+            with self.subTest(bad=bad):
+                rejected = apply_items(self.profile, self.span, {"items": [bad]})
+                self.assertTrue(rejected["failures"])
+        zero_item = {
+            **item(order_id="order-2", rate=100, hours=0),
+            "task": ["无"],
+            "data": [],
+            "problem": [],
+            "issue": "无",
+            "plan": "无",
+            "estimatedFields": [],
+        }
+        result = apply_items(self.profile, self.span, {"items": [item(hours=8), zero_item]})
+        self.assertFalse(result["failures"])
+        self.assertEqual(result["passed"], 2)
+        self.assertEqual(self.submit()["days"][0]["status"], "submitted")
+        by_order = {row["ewlOrderId"]: row for row in self.eom.writes[0]}
+        self.assertEqual(by_order["order-2"]["ewdWorkRealTimes"], 0.0)
+        self.assertEqual(by_order["order-2"]["ewdRate"], 100.0)
+
     def test_malformed_saved_correction_fails_with_a_safe_error(self):
         self.prepare()
         path = report_path(self.profile, self.span)
