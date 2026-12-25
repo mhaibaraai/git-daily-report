@@ -18,7 +18,7 @@ def validate_snapshot(value):
     if any(not isinstance(value[key], str) for key in ('memo', 'ewdProblem', 'tomorrowPlan')):
         raise ReportError('Original EOM text is missing or invalid.')
     rate, hours = number(value['ewdRate']), number(value['ewdWorkRealTimes'])
-    if rate is None or not 0 <= rate <= 100 or hours is None or not 0 < hours <= 24:
+    if rate is None or not 0 <= rate <= 100 or hours is None or not 0 <= hours <= 24:
         raise ReportError('Original EOM progress or hours are invalid.')
     return value
 

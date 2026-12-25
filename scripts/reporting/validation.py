@@ -46,11 +46,11 @@ def generated_progress(item):
         if not isinstance(rows, list) or any(not isinstance(row, str) or not row.strip() for row in rows):
             raise ReportError("Report sections must be arrays of nonempty text.")
         values[key] = [row.strip() for row in rows]
-    if not values["task"] or values["task"] == ["无"]:
-        raise ReportError("Concrete work must be provided; leave unsupported orders pending.")
     rate, hours = number(item.get("rate")), number(item.get("hours"))
-    if rate is None or not 0 <= rate <= 100 or hours is None or not 0 < hours <= 24:
-        raise ReportError("rate must be 0–100 and hours must be positive finite JSON numbers no greater than 24.")
+    if rate is None or not 0 <= rate <= 100 or hours is None or not 0 <= hours <= 24:
+        raise ReportError("rate must be 0–100 and hours must be non-negative finite JSON numbers no greater than 24.")
+    if not values["task"] or (values["task"] == ["无"] and not (hours == 0 and rate == 100)):
+        raise ReportError("Concrete work must be provided; leave unsupported orders pending.")
     estimated = item.get("estimatedFields", ["rate", "hours"])
     if not isinstance(estimated, list) or any(not isinstance(key, str) or key not in {"rate", "hours"} for key in estimated):
         raise ReportError("estimatedFields may contain only rate and hours.")
@@ -79,8 +79,8 @@ def _progress_errors(order, progress):
     rate, hours = number(progress.get("rate")), number(progress.get("hours"))
     if rate is None or not 0 <= rate <= 100:
         problems.append("Cumulative progress must be a finite number from 0 to 100.")
-    if hours is None or hours <= 0:
-        problems.append("Hours must be a positive finite number.")
+    if hours is None or hours < 0:
+        problems.append("Hours must be a non-negative finite number.")
     if progress.get("planSuggested"):
         problems.append("The proposed next step must be confirmed before submission.")
     if order.get("stale"):
@@ -135,7 +135,7 @@ def _daily_errors(day, budget):
         if not progress:
             continue
         hours = number(progress.get("hours"))
-        if hours is None or hours <= 0:
+        if hours is None or hours < 0:
             invalid = True
         else:
             total += hours
